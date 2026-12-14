@@ -1,6 +1,10 @@
 # Mahalle Ligi
 
-**[Maça başla / Play now](https://kemaltemel.github.io/mahalle-ligi/)** · [Telefon ekranı](docs/mobil.jpg) · [Örnek lig](docs/lig.json)
+**[Antakya V2’yi oyna / Play Antakya V2](https://kemaltemel.github.io/mahalle-ligi/antakya-v2/)** · [Şut ve kurtarış / Match clip](https://kemaltemel.github.io/mahalle-ligi/antakya-v2/kurtaris.gif) · [Klasik sürüm / Classic](https://kemaltemel.github.io/mahalle-ligi/)
+
+Antakya V2, depremden sonra sporla yeniden bir araya gelen gençlerin kurmaca hikâyesini üç 3D sahada anlatan bir önizleme. Tarayıcı kayıtları klasik sürümden ayrıdır. [V2 ayrıntıları](antakya-v2/README.md)
+
+[Telefon ekranı](docs/mobil.jpg) · [Örnek lig](docs/lig.json)
 
 Antakya’da hayalî bir mahalle takımını yönet. 14 maçta ilk ikiye gir, Ustalar Ligi’ne yüksel. Tek kişilik oyun tarayıcıda çalışır. Hesap, izleme ve sunucu tarafında kayıt yok.
 
