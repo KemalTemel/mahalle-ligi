@@ -1,0 +1,6 @@
+{
+  "name": "mahalle-ligi",
+  "type": "module",
+  "scripts": {"test":"node --test game.test.js"},
+  "dependencies": {"three":"0.180.0"}
+}
