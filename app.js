@@ -19,10 +19,19 @@ import {
 import { stadium, colors } from './stadium.js'
 const $ = (q) => document.querySelector(q),
   key = 'mahalle-ligi-v1'
+let protectSave = true
 let s,
   low = innerWidth < 700
 try {
-  s = restore(localStorage.getItem(key))
+  const raw = localStorage.getItem(key)
+  s = restore(raw)
+  if (s && JSON.stringify(s.names) !== JSON.stringify(JSON.parse(raw).names)) {
+    const backup = key + '-before-repair'
+    if (localStorage.getItem(backup) === null) localStorage.setItem(backup, raw)
+    protectSave = localStorage.getItem(backup) !== raw
+  } else {
+    protectSave = raw !== null && !s
+  }
   low = JSON.parse(localStorage.getItem(key + '-low')) ?? low
 } catch {}
 s ??= fresh()
@@ -149,6 +158,10 @@ function draw() {
   $('aside').innerHTML = panel
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true })
   try {
+    if (protectSave) {
+      $('#status').textContent = 'Eski kayıt korundu. Bu oturum kaydedilmiyor.'
+      return
+    }
     localStorage.setItem(key, JSON.stringify(s))
     localStorage.setItem(key + '-low', JSON.stringify(low))
     $('#status').textContent = '✓ Cihazda kayıtlı'
@@ -206,6 +219,7 @@ document.addEventListener('click', (e) => {
         return
       }
       if (!confirm('Mevcut kayıt yeni ligle değiştirilsin mi?')) return
+      protectSave = false
       s = fresh(names, +$('[name=mine]:checked').value)
       page = 'home'
       scrollTo(0, 0)

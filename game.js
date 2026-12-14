@@ -18,6 +18,7 @@ const elite = [
 ]
 export const formations = ['4-4-2', '4-3-3', '5-3-2']
 export const tactics = ['Dengeli', 'Yoğun pres', 'Kontra']
+const clubKey = (name) => name.toLocaleLowerCase('tr')
 export function league(data) {
   if (
     !Array.isArray(data) ||
@@ -31,7 +32,7 @@ export function league(data) {
       '2–22 karakterli sekiz takım adı gir. Harf, sayı, boşluk ve tire kullan.',
     )
   const names = data.map((n) => n.trim().replace(/ +/g, ' '))
-  if (new Set(names.map((n) => n.toLocaleLowerCase('tr'))).size !== 8)
+  if (new Set(names.map(clubKey)).size !== 8)
     throw Error('Takım adları farklı olmalı.')
   return names
 }
@@ -87,7 +88,27 @@ export const fresh = (names = clubs, me = 0) => ({
 export function restore(str) {
   try {
     const s = JSON.parse(str)
-    s.names = league(s.names)
+    try {
+      s.names = league(s.names)
+    } catch {
+      // Repair only the exact roster produced by the old promotion algorithm.
+      if (
+        s.top !== true ||
+        s.year < 2 ||
+        ![0, 1].includes(s.me) ||
+        !Array.isArray(s.names) ||
+        s.names.length !== 8
+      )
+        return null
+      const best = s.names.slice(0, 2)
+      const legacy = elite.map((base) => {
+        let name = base
+        while (best.includes(name)) name += ' II'
+        return name
+      })
+      if (!legacy.every((name, i) => name === s.names[i + 2])) return null
+      s.names = promotedLeague(best, legacy)
+    }
     if (
       !Number.isInteger(s.me) ||
       !Number.isInteger(s.form) ||
@@ -126,6 +147,24 @@ export function next(s) {
   const pair = schedule[s.results.length]?.find((p) => p.includes(s.me))
   return pair && { id: pair.find((i) => i !== s.me), home: pair[0] === s.me }
 }
+function promotedLeague(best, opponents = elite) {
+  const names = [...best]
+  const used = new Set(best.map(clubKey))
+  for (const base of opponents) {
+    let name = base
+    for (let i = 2; used.has(clubKey(name)); i++) {
+      const suffix = ' ' + i
+      name =
+        [...base]
+          .slice(0, 22 - suffix.length)
+          .join('')
+          .trimEnd() + suffix
+    }
+    used.add(clubKey(name))
+    names.push(name)
+  }
+  return league(names)
+}
 export function advance(s) {
   if (s.results.length !== 14) return
   if (!s.top) {
@@ -134,12 +173,7 @@ export function advance(s) {
       .map((r) => r.name)
     if (best.includes(s.names[s.me])) {
       s.me = best.indexOf(s.names[s.me])
-      s.names = best.concat(
-        elite.map((n) => {
-          while (best.includes(n)) n += ' II'
-          return n
-        }),
-      )
+      s.names = promotedLeague(best)
       s.top = true
     }
   }

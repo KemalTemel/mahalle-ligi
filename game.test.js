@@ -91,3 +91,45 @@ test('versioned league validation', () => {
   ])
     assert.throws(() => parseLeague(JSON.stringify(data)))
 })
+
+function promote(first, second) {
+  const s = fresh([first, second, ...clubs.slice(2)], 1)
+  s.results = schedule.map((round) => round.map(() => [0, 0]))
+  advance(s)
+  return s
+}
+
+test('Turkish promotion collisions, suffix collision and season two match', () => {
+  for (const pair of [
+    ['taş kemer', 'TAŞ KEMER 2'],
+    ['ASİ FIRTINASI', 'çınar tepesi'],
+    clubs.slice(0, 2),
+  ]) {
+    const s = promote(...pair)
+    assert.equal(s.top, true)
+    assert.equal(s.year, 2)
+    assert.deepEqual(s.names.slice(0, 2), pair)
+    assert.equal(new Set(s.names.map((n) => n.toLocaleLowerCase('tr'))).size, 8)
+    assert.ok(s.names.every((n) => [...n].length <= 22))
+    const saved = restore(JSON.stringify(s))
+    assert.deepEqual(saved, s)
+    start(saved)
+    for (let i = 0; i < 30; i++) step(saved, () => 0.5)
+    assert.equal(saved.results.length, 1)
+    assert.deepEqual(restore(JSON.stringify(saved)), saved)
+  }
+})
+
+test('only known legacy promotion rosters are repaired, preserving play', () => {
+  const s = promote('taş kemer', 'TAŞ KEMER 2')
+  assert.equal(s.names[2], 'Taş Kemer 3')
+  start(s)
+  step(s, () => 0.5)
+  const old = structuredClone(s)
+  old.names[2] = 'Taş Kemer'
+  assert.deepEqual(restore(JSON.stringify(old)), s)
+  old.names[3] = 'Başka Takım'
+  assert.equal(restore(JSON.stringify(old)), null)
+  old.top = false
+  assert.equal(restore(JSON.stringify(old)), null)
+})
