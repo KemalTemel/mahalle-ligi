@@ -1,12 +1,18 @@
 # Mahalle Ligi
 
-**[Maça başla / Play now](https://kemaltemel.github.io/mahalle-ligi/)** · [Telefon ekranı](docs/mobil.jpg) · [Örnek lig](docs/lig.json)
+**[Maça başla / Play now](https://kemaltemel.github.io/mahalle-ligi/)** · [Telefon ekranı](docs/asi-mobil.jpg) · [Örnek lig](docs/lig.json)
 
 Antakya’da hayalî bir mahalle takımını yönet. 14 maçta ilk ikiye gir, Ustalar Ligi’ne yüksel. Tek kişilik oyun tarayıcıda çalışır. Hesap, izleme ve sunucu tarafında kayıt yok.
 
 **English** — A single-player 3D football manager set in Antakya. Pick a squad, change tactics during play and earn promotion. Build and share an eight-team league as JSON. Saves stay in your browser.
 
-![Antakya sahasında canlı maç](docs/mac.jpg)
+![İlk akşam, Asi kıyısında](docs/asi.jpg)
+
+Depremden sonra Antakya’da yeniden buluşmanın bir yolunu arayan gençlerin kaptanısın. Çizgiyi tamamla ve takımı topla. Kazansan da kaybetsen de maçlardan sonra mahalle günlüğünden file, bank ve ışıkları kurabilirsin. Yeni mekânı maç sahası menüsünden seç. Giriş atlanabilir. Özel lig ve eski kayıtlar doğrudan oyuna açılır.
+
+A fictional story of young people reconnecting through football after the earthquake. The three venues are imagined places, not reconstructions of present-day Antakya.
+
+[Hikâye, görsel kaynaklar ve önce/sonra görüntüleri](docs/birlikte.md) · [Çarşı avlusu](docs/carsi.jpg) · [Yamaç ışıkları](docs/yamac.jpg)
 
 ## İlk maç
 

@@ -133,3 +133,48 @@ test('only known legacy promotion rosters are repaired, preserving play', () => 
   old.top = false
   assert.equal(restore(JSON.stringify(old)), null)
 })
+
+import { story, gather, improve } from './story.js'
+
+test('existing mid-match saves bypass opening without resetting progress', () => {
+  const s = fresh()
+  start(s)
+  step(s, () => 0.5)
+  const legacy = structuredClone(s)
+  delete legacy.story
+  assert.deepEqual(restore(JSON.stringify(legacy)), s)
+  assert.equal(
+    restore(JSON.stringify({ ...s, story: { ...s.story, venue: 3 } })),
+    null,
+  )
+})
+test('skipping the opening and completing all scenes both form a team', () => {
+  const a = fresh(),
+    b = fresh()
+  a.story = story(true)
+  b.story = story(true)
+  gather(a, true)
+  for (let i = 0; i < 3; i++) gather(b)
+  assert.deepEqual(a, b)
+  assert.equal(a.story.intro, 3)
+  assert.deepEqual(restore(JSON.stringify(b)), b)
+})
+test('even a loss opens a permanent community upgrade, once per chapter', () => {
+  let s = fresh()
+  improve(s)
+  assert.equal(s.story.stage, 0)
+  for (let i = 1; i <= 3; i++) {
+    start(s)
+    s.match.goals = [0, 1]
+    for (let j = 0; j < 30; j++) step(s, () => 0.99)
+    assert.deepEqual(s.report.goals, [0, 1])
+    const before = s.energy[1]
+    improve(s)
+    improve(s)
+    assert.equal(s.energy[1], Math.min(100, before + 5))
+    assert.equal(s.story.stage, i)
+    assert.equal(s.story.venue, Math.min(2, i))
+    s = restore(JSON.stringify(s))
+    assert.equal(s.story.stage, i)
+  }
+})

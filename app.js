@@ -1,4 +1,13 @@
 import {
+  story,
+  chapters,
+  venues,
+  scenes,
+  tasks,
+  gather,
+  improve,
+} from './story.js'
+import {
   fresh,
   restore,
   standings,
@@ -34,7 +43,10 @@ try {
   }
   low = JSON.parse(localStorage.getItem(key + '-low')) ?? low
 } catch {}
-s ??= fresh()
+if (!s) {
+  s = fresh()
+  s.story = story(!protectSave)
+}
 let page = s.match ? 'live' : 'home',
   speed = 1,
   wide = false,
@@ -118,6 +130,8 @@ function draw() {
     controls = o
       ? `<small>${r + 1}. HAFTA　 /　 ${o.home ? 'İÇ SAHA' : 'DEPLASMAN'}</small><h2>Rakip　${club(o.id)}</h2>${kickoff}`
       : `<h2>Sezon sonu · ${rank}. sıra</h2>${rank <= 2 && !s.top ? 'Üst lige çıktın!' : rank === 1 ? 'Şampiyonsun!' : 'Sezon tamamlandı.'} ${kickoff}`
+    if (s.story.stage === 1)
+      controls = '<small>DAYANIŞMA MAÇI</small><br>' + controls
     if (s.report)
       controls += `<article><small>MAÇ SONU　 /　 ${s.report.opponent}</small><h2>${s.report.goals.join(' – ')}</h2>${s.report.reason}<p>${s.report.breakdown}</p><details><summary>Maç günlüğü</summary>${s.report.log.map((v) => '<p>' + v + '</p>').join('')}</details></article>`
   }
@@ -154,9 +168,35 @@ function draw() {
         draw()
       }, 1600 / speed)
   }
+
+  const a = s.story
+  const opening = a.intro < 3 && !m
+  document.body.classList.toggle('opening', opening)
+  document.body.dataset.page = page
+  $('#place').textContent = venues[a.venue]
+  if (opening) {
+    const [title, text, action] = scenes[a.intro]
+    $('nav').innerHTML = ''
+    $('#score').innerHTML = '<small>ANTAKYA　 /　 ASİ KIYISI</small>'
+    controls = `<div><small>0${a.intro + 1}　/　03　 •　 BİRLİKTE</small><h1>${title}</h1><p>${text}</p></div><div>${btn('gather', action + ' →', 'primary')}${btn('skip', 'Girişi atla')}</div>`
+    panel = ''
+  } else if (page === 'home') {
+    const ready = a.played > a.stage
+    const [hint, action] = tasks[a.stage]
+    const options = venues.slice(0, Math.min(3, a.stage + 1))
+    const diary = `<div class="chapter"><small>MAHALLE GÜNLÜĞÜ　 /　 ${a.stage} / 3</small><h2>${chapters[Math.min(2, a.stage)]}</h2><p>${ready ? ['İlk buluşma tamam. Yeni fileleri birlikte asalım.', 'Dayanışma maçı bitti. Gençler bankları taşımaya hazır.', 'Yamaç ekibi de aramızda. Işıkları birlikte açalım.'][a.stage] : hint}</p>${ready ? btn('improve', action + ' · +5 enerji', 'gold') : ''}</div>`
+    if (ready) controls = diary + controls
+    else panel = diary + panel
+    if (options.length > 1)
+      panel = select('venue', 'Maç sahası', options, a.venue) + panel
+  } else if (page === 'live' && a.stage === 1)
+    panel = '<small>DAYANIŞMA MAÇI</small><br>' + panel
   $('#controls').innerHTML = controls
   $('aside').innerHTML = panel
-  if (focus) document.getElementById(focus)?.focus({ preventScroll: true })
+  if (focus)
+    (document.getElementById(focus) || $('#play'))?.focus({
+      preventScroll: true,
+    })
   try {
     if (protectSave) {
       $('#status').textContent = 'Eski kayıt korundu. Bu oturum kaydedilmiyor.'
@@ -183,6 +223,14 @@ document.addEventListener('click', (e) => {
       $('#quality').textContent = '3D · ' + (low ? 'Düşük' : 'Yüksek')
       return
     }
+  }
+  if (id === 'gather' || id === 'skip') {
+    gather(s, id === 'skip')
+    page = 'home'
+  }
+  if (id === 'improve') {
+    improve(s)
+    scrollTo(0, 0)
   }
   if (id === 'play') {
     if (next(s)) {
@@ -232,6 +280,10 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('change', async (e) => {
   const el = e.target
+  if (el.id === 'venue' && !s.match) {
+    s.story.venue = +el.value
+    draw()
+  }
   if (el.id === 'file') {
     try {
       if (el.files[0].size > 8192) throw Error()

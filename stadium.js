@@ -1,3 +1,4 @@
+import { district } from './district.js'
 import * as T from './vendor/three.module.min.js'
 import { formations, next } from './game.js'
 export const colors = [
@@ -8,142 +9,209 @@ export function stadium(canvas, read) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true })
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(44, 1, 0.3, 400)
-  scene.background = new T.Color(0xffb384)
-  scene.fog = new T.FogExp2(0xffbf99, 0.004)
-  const sun = new T.DirectionalLight(0xffe1bb, 2.3)
-  sun.position.set(-50, 80, 35)
-  scene.add(sun, new T.HemisphereLight(0xfffaff, 0x9180af, 1.65))
-  const cube = new T.BoxGeometry(),
-    mat = new T.MeshStandardMaterial({ roughness: 0.84 })
-  const town = new T.InstancedMesh(cube, mat, 3000),
-    team = new T.InstancedMesh(cube, mat, 400)
-  scene.add(town, team)
+
+  renderer.shadowMap.type = T.PCFShadowMap
   const dummy = new T.Object3D(),
     color = new T.Color()
-  let group = town,
-    n = 0
-  function box(x, y, z, w, h, d, c, angle = 0, tilt = 0) {
-    dummy.position.set(x, y, z)
-    dummy.scale.set(w, h, d)
-    dummy.rotation.set(tilt, 0, angle)
-    dummy.updateMatrix()
-    group.setMatrixAt(n, dummy.matrix)
-    group.setColorAt(n++, color.setHex(c))
-  }
-  const chalk = 0xfffce3
-  box(0, -0.6, 0, 94, 1, 60, 0x277759)
-  for (let i = 0; i < 12; i++)
-    box(-38.5 + i * 7, -0.11, 0, 7, 0.22, 52, i % 2 ? 0x369765 : 0x30905e)
-  for (const k of [-1, 1]) {
-    box(0, 0.04, k * 24, 80, 0.06, 0.18, chalk)
-    box(k * 40, 0.04, 0, 0.18, 0.06, 48, chalk)
-    box(k * 28, 0.04, 0, 0.18, 0.06, 25, chalk)
-    for (const j of [-1, 1]) {
-      box(k * 34, 0.04, j * 12.5, 12, 0.06, 0.18, chalk)
-      box(k * 40, 1.65, j * 4, 0.25, 3.3, 0.25, chalk)
-      box(k * 41.5, 3.3, j * 4, 3, 0.18, 0.18, chalk)
-      box(k * 40, 1, k * 24 * j, 0.12, 2, 0.12, chalk)
-      box(k * 40 + 0.5, 1.9, k * 24 * j, 1, 0.6, 0.09, 0xff613c)
+  const field = new T.Group()
+  scene.add(field)
+  function batch(parent, geo, count, lit = true) {
+    const mesh = new T.InstancedMesh(
+      geo,
+      lit ? new T.MeshLambertMaterial() : new T.MeshBasicMaterial(),
+      count,
+    )
+    mesh.frustumCulled = false
+    mesh.castShadow = mesh.receiveShadow = lit
+    mesh.count = 0
+    parent.add(mesh)
+    function add(x, y, z, w, h, d, c, angle = 0, tilt = 0, yaw = 0) {
+      dummy.position.set(x, y, z)
+      dummy.scale.set(w, h, d)
+      dummy.rotation.set(tilt, yaw, angle)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(mesh.count, dummy.matrix)
+      mesh.setColorAt(mesh.count++, color.setHex(c))
     }
-    box(k * 40, 3.3, 0, 0.25, 0.25, 8, chalk)
-    for (let i = -8; i <= 8; i++)
-      box(k * 43, 1.65, i * 0.5, 0.07, 3.3, 0.05, chalk)
-    for (let i = 0; i <= 6; i++) box(k * 43, i * 0.55, 0, 0.07, 0.06, 8, chalk)
-    for (let i = 0; i < 6; i++) {
-      box(k * (46 + i), i * 0.65, 0, 1.2, 1.5, 53, 0x426074)
-      for (let j = -25; j < 26; j++)
-        box(
-          k * (46 + i),
-          i * 0.65 + 1,
-          j,
-          0.6,
-          0.75,
-          0.65,
-          [0xf36642, 0xf9d861, 0x36516c, 0xffead4][
-            (j * j + i * 7 + j + 48) % 4
-          ],
-        )
+    add.reset = () => {
+      mesh.count = 0
     }
+    add.sync = () => {
+      mesh.instanceMatrix.needsUpdate = true
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    }
+    return add
   }
-  box(0, 0.04, 0, 0.18, 0.06, 48, chalk)
-  const lamp = new T.MeshBasicMaterial({ color: 0xfffbd4 })
-  for (const x of [-37, 37]) {
-    const panel = new T.Mesh(new T.BoxGeometry(7, 2, 0.2), lamp)
-    panel.position.set(x, 18, -31.5)
-    scene.add(panel)
-    const light = new T.PointLight(0xffefce, 620, 65, 1.8)
-    light.position.set(x, 17, -26)
-    scene.add(light)
-  }
-  const circle = new T.Mesh(
-    new T.RingGeometry(6.8, 7, 60),
-    new T.MeshBasicMaterial({ color: chalk }),
-  )
-  circle.rotation.x = -Math.PI / 2
-  circle.position.y = 0.08
-  scene.add(circle)
-  for (let i = 0; i < 6; i++) {
-    box(0, i * 0.75, -29 - i, 91, 1.5, 1.1, 0x32576a)
-    for (let j = -44; j < 45; j++)
+  const box = batch(scene, new T.BoxGeometry(), 360)
+  const round = batch(scene, new T.DodecahedronGeometry(0.5, 0), 800)
+  const body = batch(scene, new T.CylinderGeometry(0.54, 0.4, 1, 9), 60)
+  const actors = [box, round, body]
+  let setting = '',
+    sky
+  function build(venue, stage, intro) {
+    field.traverse((obj) => {
+      obj.geometry?.dispose()
+      obj.material?.dispose()
+      obj.shadow?.dispose()
+      obj.dispose?.()
+    })
+    field.clear()
+    const box = batch(field, new T.BoxGeometry(), 7500)
+    const oval = batch(field, new T.DodecahedronGeometry(0.5), 1100)
+    const glow = batch(field, new T.BoxGeometry(), 1800, false)
+    sky = district(field, box, oval, glow, venue, stage, intro)
+    const chalk = 0xfffce3
+    box(0, -0.6, 0, 94, 1, 60, 0x526849)
+    for (let i = 0; i < 12; i++)
+      box(-38.5 + i * 7, -0.11, 0, 7, 0.22, 52, i % 2 ? 0x559854 : 0x488e51)
+    for (const k of [-1, 1]) {
+      if (k === 1 || intro > 0) box(0, 0.04, k * 24, 80, 0.06, 0.18, chalk)
+      box(k * 40, 0.04, 0, 0.18, 0.06, 48, chalk)
+      box(k * 28, 0.04, 0, 0.18, 0.06, 25, chalk)
+      for (const j of [-1, 1]) {
+        box(k * 34, 0.04, j * 12.5, 12, 0.06, 0.18, chalk)
+        box(k * 40, 1.65, j * 4, 0.25, 3.3, 0.25, chalk)
+        box(k * 41.5, 3.3, j * 4, 3, 0.18, 0.18, chalk)
+        box(k * 40, 1, k * 24 * j, 0.12, 2, 0.12, chalk)
+        box(k * 40 + 0.5, 1.9, k * 24 * j, 1, 0.6, 0.09, 0xff613c)
+      }
+      box(k * 40, 3.3, 0, 0.25, 0.25, 8, chalk)
+
+      if (!stage) continue
+      for (let i = -8; i <= 8; i++)
+        box(k * 43, 1.65, i * 0.5, 0.07, 3.3, 0.05, chalk)
+      for (let i = 0; i <= 6; i++)
+        box(k * 43, i * 0.55, 0, 0.07, 0.06, 8, chalk)
+    }
+    box(0, 0.04, 0, 0.18, 0.06, 48, chalk)
+    for (let i = 0; i < 1100; i++) {
+      const x = ((i * 31.738) % 83) - 41,
+        z = ((i * i * 0.618) % 51) - 25
       box(
-        j,
-        i * 0.75 + 1,
-        -29 - i,
-        0.72,
-        0.85,
-        0.7,
-        [0xe65737, 0xffdfa7, 0x166779, 0xf89e39, 0x253353][
-          (i * 3 + j * j + 2 * j + 15) % 5
-        ],
+        x,
+        0.008,
+        z,
+        0.05 + (i % 7) * 0.05,
+        0.012,
+        0.08,
+        i % 2 ? 0x75a761 : 0x477f40,
       )
-  }
-  box(0, 1, -27, 90, 2, 0.5, 0x14324b)
-  for (let j = -43; j <= 43; j += 3)
-    box(j, 1, -26.7, 2, 0.45, 0.1, j % 2 ? 0xff915b : 0x15dabe)
-  for (let i = -12; i <= 12; i++) {
-    const x = i * 7,
-      h = 6 + ((i * i + 7 * i + 28) % 9),
-      z = -41 - ((i * i) % 5)
-    box(
-      x,
-      h / 2,
-      z,
-      6.9,
-      h,
-      7,
-      [0xffcb91, 0xf39068, 0xffebc4, 0xe0a281][(i + 12) % 4],
-    )
-    for (const j of [-1, 1])
-      box(x + j * 1.8, h + 0.55, z, 4, 0.48, 8, 0xac4332, -j * 0.34)
-    for (let y = 4; y < h; y += 3)
-      for (const j of [-2, 0, 2])
-        box(x + j, y, z + 3.53, 1, 1.7, 0.12, 0x415971)
-    if (i % 3 === 0) {
-      box(x, 4, -36, 0.6, 8, 0.6, 0x69472d)
-      box(x, 7, -36, 2, 8 + ((i * i) % 4), 2, 0x206550)
     }
-    const hill = new T.Mesh(
-      new T.ConeGeometry(29, 30 + ((i * i) % 18), 6),
-      new T.MeshStandardMaterial({ color: i % 2 ? 0x89667a : 0xb77969 }),
+    const circle = new T.Mesh(
+      new T.RingGeometry(6.8, 7, 60),
+      new T.MeshBasicMaterial({ color: chalk }),
     )
-    hill.position.set(i * 15, 2, -85 - ((i * i) % 9))
-    scene.add(hill)
+    circle.rotation.x = -Math.PI / 2
+    circle.position.y = 0.08
+    field.add(circle)
   }
-  for (const x of [-37, 37]) {
-    box(x, 9, -32, 0.55, 18, 0.55, 0x26394b)
-    box(x, 18, -32, 8, 3, 0.55, 0x27374a)
-    for (let i = -3; i <= 3; i++)
-      for (let j = 0; j < 2; j++)
-        box(x + i, 17.4 + j * 1.2, -31.6, 0.75, 0.8, 0.25, 0xffffdf)
+  function person(x, z, id, shirt, stride, side = 1, work = false) {
+    const skin = [0xe39566, 0xac633d, 0xffba86, 0xcf7f55][id % 4]
+    const hair = [0x3f2221, 0x211d2b, 0x482824, 0x2c1d1a][id % 4]
+    const shorts = side === 1 ? 0x182943 : 0xe3ecf1
+    const bounce = Math.abs(stride) * 0.18
+    const y = bounce + 1.91
+    round(x + 0.23, 0.06, z + 0.19, 1.58, 0.045, 1, 0x345f39)
+    body(x, y, z, 1.05, 1.15, 0.78, shirt, work ? -0.19 : 0)
+    round(x, y - 0.62, z, 1.07, 0.64, 0.74, shorts)
+    round(x, y + 0.56, z, 0.55, 0.21, 0.53, 0xfff0ce)
+    round(x, y + 0.68, z, 0.36, 0.45, 0.36, skin)
+    round(x, y + 1.02, z, 0.81, 0.94, 0.82, skin)
+    round(x, y + 1.28, z, 0.92, 0.61, 0.86, hair)
+    round(x - 0.22 * side, y + 1.12, z, 0.52, 0.67, 0.83, hair)
+    if (id % 4 === 0)
+      round(x - 0.48 * side, y + 1.29, z, 0.54, 0.56, 0.51, hair)
+    for (const k of [-1, 1]) {
+      round(
+        x + 0.32 * side,
+        y + 1.05,
+        z + k * 0.16,
+        0.086,
+        0.106,
+        0.1,
+        0x342333,
+      )
+      const leg = stride * k
+      const dx = x + leg
+      round(
+        x + leg * 0.39,
+        0.95 + bounce,
+        z + k * 0.25,
+        0.43,
+        0.78,
+        0.39,
+        skin,
+        -leg * 0.78,
+      )
+      round(
+        dx,
+        0.45 + Math.max(0, -leg) * 0.4,
+        z + k * 0.25,
+        0.32,
+        0.84,
+        0.34,
+        0xfff5dd,
+        -leg * 0.38,
+      )
+      round(
+        dx + 0.06 * side,
+        0.16 + Math.max(0, -leg) * 0.52,
+        z + k * 0.25,
+        0.6,
+        0.29,
+        0.37,
+        id % 2 ? 0x132640 : 0xeb552f,
+      )
+      const arm = work ? 0.48 * side : -leg * 0.68
+      round(x + arm * 0.3, y + 0.2, z + k * 0.55, 0.46, 0.66, 0.47, shirt, arm)
+      round(x + arm, y - 0.22, z + k * 0.65, 0.28, 0.72, 0.3, skin, arm)
+      round(x + arm * 1.32, y - 0.5, z + k * 0.65, 0.28, 0.31, 0.29, skin)
+    }
   }
-  town.count = n
-  group = team
-  team.frustumCulled = false
+  function opening(t, intro) {
+    const x = intro === 0 ? -2 + 2 * Math.sin(t * 0.42) : -2
+    person(x, -23, 0, 0xff7839, Math.sin(t * 4) * 0.13, 1, true)
+    if (intro === 0) box((x - 39) * 0.5, 0.06, -24, x + 41, 0.05, 0.2, 0xfff9e2)
+    box(x + 0.86, 0.51, -24, 0.87, 0.85, 0.68, 0xffc553)
+    box(x + 0.6, 1, -24, 0.13, 1.18, 0.12, 0x444056, 0.46)
+    for (const j of [-1, 1])
+      round(x + 0.84, 0.29, -24 + j * 0.4, 0.6, 0.6, 0.21, 0x253546)
+    person(2.6, -21.2, 1, 0x20cbbf, 0, -1, true)
+    person(4.7, -23.4, 2, 0x4763be, 0, -1, true)
+    for (let i = 0; i < 8; i++) {
+      box(2.05, 1.11, -21.8 + i * 0.16, 0.065, 1.38, 0.05, 0xfff4c8)
+      box(2.06, 0.46 + i * 0.18, -21.24, 0.06, 0.04, 1.2, 0xfff4c8)
+    }
+    box(4.1, 1.22, -22.64, 0.68, 0.94, 0.54, 0xffdc65)
+    for (const a of [-1, 1])
+      box(4.1 + 0.33 * a, 1.22, -22.35, 0.055, 1, 0.055, 0x433326)
+    box(4.1, 1.74, -22.64, 0.78, 0.15, 0.67, 0x243442)
+    const closeGroup = (i) => -3.6 - i * 1.43
+    if (intro === 2)
+      for (let i = 0; i < 5; i++)
+        person(closeGroup(i), -22 + Math.cos(i) * 2, i + 2, colors[i], 0)
+    ball.position.set(0.6, 0.53, -20.6)
+    ball.scale.setScalar(0.76)
+  }
   const ball = new T.Mesh(
     new T.IcosahedronGeometry(0.69, 1),
     new T.MeshStandardMaterial({ color: 0xffffff }),
   )
   scene.add(ball)
+  ball.castShadow = true
+  const patch = new T.CircleGeometry(0.198, 5)
+  const ink = new T.MeshBasicMaterial({ color: 0x1b2436 })
+  const dirs = new T.IcosahedronGeometry(0.684).getAttribute('position')
+  const seen = new Set()
+  for (let i = 0; i < dirs.count; i++) {
+    const axis = new T.Vector3().fromBufferAttribute(dirs, i)
+    if (seen.has(axis.toArray().join())) continue
+    seen.add(axis.toArray().join())
+    const dot = new T.Mesh(patch, ink)
+    dot.position.copy(axis)
+    dot.lookAt(axis.clone().multiplyScalar(2))
+    ball.add(dot)
+  }
   const crest = new T.Group(),
     shape = new T.Shape()
   shape.moveTo(-4, 4)
@@ -194,6 +262,9 @@ export function stadium(canvas, read) {
       h = canvas.clientHeight,
       ratio = low ? 0.95 : Math.min(1.6, devicePixelRatio)
     const key = [
+      s.story.venue,
+      s.story.stage,
+      s.story.intro,
       page,
       s.me,
       s.year,
@@ -209,6 +280,13 @@ export function stadium(canvas, read) {
       paused,
     ].join('/')
     if (reduce.matches && prev === key) return
+    const { venue, stage, intro } = s.story
+    const environment = [venue, stage, intro, low].join()
+    if (setting !== environment) {
+      renderer.shadowMap.enabled = !low
+      build(venue, stage, intro)
+      setting = environment
+    }
     last = now
     if (prev !== key) {
       if (
@@ -241,80 +319,64 @@ export function stadium(canvas, read) {
     target.set(bx, 0.74, bz)
     ball.position.lerpVectors(from, target, phase)
     ball.position.y = 0.74 + Math.sin(phase * Math.PI) * (m?.shot ? 3 : 1)
-    n = 0
-    for (let k = 0; k < 2; k++) {
-      if (board && k) break
-      let index = 0
-      const lines = [1, ...formations[k ? 0 : s.form].split('-').map(Number)]
-      lines.forEach((count, l) => {
-        for (let j = 0; j < count; j++) {
-          const i = index++,
-            sign = k ? -1 : 1,
-            id = k ? i : s.order[i]
-          const pace = k ? 1 : s.energy[id] / 100
-          let x = board
-              ? [-35, -17, 4, 26][l] + (l ? [0, 6, -6][s.tactic] : 0)
-              : sign * [-38, -21, -5, 11][l],
-            z = ((j - (count - 1) / 2) * 38) / count
-          if (l && !board) {
-            x +=
-              ball.position.x * 0.48 +
-              Math.sin(t * 1.7 + i) * pace * 2 +
-              (k ? 0 : [0, 5, -5][s.tactic])
-            z += Math.cos(t * 1.4 + i) * 1.5 + ball.position.z * 0.18
+    actors.forEach((a) => a.reset())
+    ball.scale.setScalar(1)
+    if (intro < 3) opening(t, intro)
+    else
+      for (let k = 0; k < 2; k++) {
+        if (board && k) break
+        let index = 0
+        const lines = [1, ...formations[k ? 0 : s.form].split('-').map(Number)]
+        lines.forEach((count, l) => {
+          for (let j = 0; j < count; j++) {
+            const i = index++,
+              sign = k ? -1 : 1,
+              id = k ? i : s.order[i]
+            const pace = k ? 1 : s.energy[id] / 100
+            let x = board
+                ? [-35, -17, 4, 26][l] + (l ? [0, 6, -6][s.tactic] : 0)
+                : sign * [-38, -21, -5, 11][l],
+              z = ((j - (count - 1) / 2) * 38) / count
+            if (l && !board) {
+              x +=
+                ball.position.x * 0.48 +
+                Math.sin(t * 1.7 + i) * pace * 2 +
+                (k ? 0 : [0, 5, -5][s.tactic])
+              z += Math.cos(t * 1.4 + i) * 1.5 + ball.position.z * 0.18
+            }
+            if (live && tick && m.side === k && m.actor === i) {
+              x = dir * (m.shot ? 26 : bx - 1.5) - dir * (1 - phase) * 6
+              z = bz
+            }
+            if (!l && live && k !== m.side && m.shot) z = m.goal ? 2 : 0
+            const shirt = l ? colors[k ? (next(s)?.id ?? 1) : s.me] : 0xff5e85
+            const stride =
+              board || paused ? 0 : Math.sin(t * 10 + i) * 0.58 * pace
+            person(x, z, id, shirt, stride, sign)
+            if (board)
+              box(
+                x,
+                3.9,
+                z,
+                3 * pace,
+                0.28,
+                0.32,
+                pace < 0.55 ? 0xff6335 : 0xafff51,
+              )
           }
-          if (live && tick && m.side === k && m.actor === i) {
-            x = dir * (m.shot ? 26 : bx - 1.5) - dir * (1 - phase) * 6
-            z = bz
-          }
-          if (!l && live && k !== m.side && m.shot) z = m.goal ? 2 : 0
-          const shirt = l ? colors[k ? (next(s)?.id ?? 1) : s.me] : 0xff5e85
-          const stride =
-            board || paused ? 0 : Math.sin(t * 10 + i) * 0.58 * pace
-          box(x, 0.105, z, 2, 0.035, 1.1, 0x216348)
-          box(x, 1.7, z, 1.25, 1.44, 1.08, shirt)
-          box(x, 1.05, z, 1.19, 0.54, 1.06, k ? 0xfff5dc : 0x15243a)
-          box(x, 2.76, z, 0.94, 0.92, 0.94, id % 3 ? 0xe8a476 : 0xa45c42)
-          box(x, 3.19, z, 1, 0.35, 1, id % 4 ? 0x372636 : 0x814728)
-          for (const side of [-1, 1]) {
-            box(
-              x + side * stride,
-              0.56,
-              z + side * 0.32,
-              0.43,
-              0.95,
-              0.45,
-              0x17283b,
-              side * stride,
-            )
-            box(
-              x - side * stride,
-              1.79,
-              z + side * 0.73,
-              0.42,
-              1,
-              0.4,
-              shirt,
-              -side * stride,
-            )
-          }
-          if (board)
-            box(
-              x,
-              3.9,
-              z,
-              3 * pace,
-              0.28,
-              0.32,
-              pace < 0.55 ? 0xff6335 : 0xafff51,
-            )
-        }
-      })
-    }
-    team.count = n
-    team.instanceMatrix.needsUpdate = true
-    team.instanceColor.needsUpdate = true
-    crest.visible = hero
+        })
+      }
+    if (stage >= 2 && intro === 3)
+      for (let i = 0; i < (stage === 3 ? 8 : 4); i++)
+        person(
+          (i % 2 ? 1 : -1) * (15 + Math.floor(i / 2) * 2),
+          -25,
+          i,
+          colors[i],
+          0,
+        )
+    actors.forEach((a) => a.sync())
+    crest.visible = hero && intro === 3 && page === 'fixtures'
     if (live && m.shot && phase < 0.45) {
       const kick = phase / 0.45
       ball.position.lerpVectors(
@@ -331,9 +393,14 @@ export function stadium(canvas, read) {
       ball.position.y += Math.sin(((phase - 0.45) / 0.55) * Math.PI) * 2
     }
     const zoom = Math.max(1, 1.98 / cam.aspect)
-    if (hero) {
-      cam.position.set(18 + Math.sin(t * 0.25) * 3, 14, 42)
-      cam.lookAt(0, 4, -5)
+    if (intro < 3) {
+      const close = cam.aspect < 1.2
+      const cx = [0, 3.4, -2.6][intro]
+      cam.position.set(cx + Math.sin(t * 0.22) * 0.65, 6.1, close ? -6 : -9)
+      cam.lookAt(cx, 4.06, -23)
+    } else if (hero) {
+      cam.position.set(9 + Math.sin(t * 0.25) * 3, 11, 36)
+      cam.lookAt(0, 5, -7)
       crest.position.set(-3, 9, 17)
       crest.rotation.set(-0.22, 0.48 + Math.sin(t) * 0.25, 0)
       face.material.color.setHex(colors[s.me])
@@ -347,6 +414,8 @@ export function stadium(canvas, read) {
       cam.position.set(x * 0.69, 31 * zoom, 43 * zoom)
       cam.lookAt(x * 0.78, 0, ball.position.z * 0.55)
     }
+    ball.rotation.set(ball.position.z * 1.4, 0.22, -ball.position.x * 1.4)
+    sky.position.copy(cam.position)
     renderer.render(scene, cam)
   }
   requestAnimationFrame(frame)

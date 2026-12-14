@@ -1,3 +1,4 @@
+import { story, restoreStory, venues } from './story.js'
 export const clubs = [
   'Asi Martıları',
   'Defne Ateşi',
@@ -74,6 +75,7 @@ export const players =
       ],
     }))
 export const fresh = (names = clubs, me = 0) => ({
+  story: story(),
   names: league(names),
   me,
   year: 1,
@@ -138,6 +140,7 @@ export function restore(str) {
           !Number.isInteger(s.match.tick)))
     )
       return null
+    if (!restoreStory(s)) return null
     return s
   } catch {
     return null
@@ -208,7 +211,7 @@ export function start(s) {
       tick: 0,
       plans: {},
       out: [],
-      log: ['Asi kıyısında ilk düdük!'],
+      log: [venues[s.story.venue] + ' • İlk düdük!'],
       goals: [0, 0],
       shots: [0, 0],
       side: 0,
@@ -324,6 +327,9 @@ export function step(s, rng = Math.random) {
     ),
   )
   s.energy = s.energy.map((n) => Math.min(100, n + 29))
+  if (s.story.intro === 3 && s.story.stage < 3) {
+    s.story.played = s.story.stage + 1
+  }
   s.match = null
 }
 export function parseLeague(str) {
