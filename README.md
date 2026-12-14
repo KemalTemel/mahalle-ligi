@@ -1,5 +1,7 @@
 # Mahalle Ligi
 
+**[Maça başla / Play now](https://kemaltemel.github.io/mahalle-ligi/)** · [Telefon ekranı](docs/mobil.jpg) · [Örnek lig](docs/lig.json)
+
 Antakya’da hayalî bir mahalle takımını yönet. 14 maçta ilk ikiye gir, Ustalar Ligi’ne yüksel. Tek kişilik oyun tarayıcıda çalışır. Hesap, izleme ve sunucu tarafında kayıt yok.
 
 **English** — A single-player 3D football manager set in Antakya. Pick a squad, change tactics during play and earn promotion. Build and share an eight-team league as JSON. Saves stay in your browser.
